@@ -1,0 +1,21 @@
+node_modules
+# Keep environment variables out of version control
+.env
+.env.local
+
+/src/generated/prisma
+
+# Uploads
+uploads/*
+!uploads/.gitkeep
+
+# Test scripts
+test_*.js
+check.js
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build
+dist/
