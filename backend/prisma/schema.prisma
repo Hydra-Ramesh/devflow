@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ArticleStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+enum ConversationStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED_BY_USER1
+  BLOCKED_BY_USER2
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String?
+  googleId     String?    @unique
+  githubId     String?    @unique
+  fullName     String?
+  avatarUrl    String?
+  designation  String?
+  company      String?
+  linkedinUrl       String?
+  githubUrl         String?
+  portfolioUrl      String?
+  reputation        Int        @default(0)
+  role              Role       @default(USER)
+  isLookingForWork  Boolean    @default(false)
+  resumeUrl         String?
+  preferredRoles    String[]
+  yearsOfExperience Int?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  votes        Vote[]
+  bookmarks    Bookmark[]
+  receivedNotifications    Notification[] @relation("ReceivedNotifications")
+  triggeredNotifications   Notification[] @relation("TriggeredNotifications")
+  aiSessions   AiSession[]
+
+  conversationsAsUser1 Conversation[] @relation("User1Conversations")
+  conversationsAsUser2 Conversation[] @relation("User2Conversations")
+}
+
+
+
+model Vote {
+  id         String   @id @default(uuid())
+  userId     String
+  value      Int      // 1 for upvote, -1 for downvote
+  questionId String?
+  answerId   String?
+  articleId  String?
+  createdAt  DateTime @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@unique([userId, answerId])
+  @@unique([userId, articleId])
+
+  @@index([questionId])
+  @@index([answerId])
+  @@index([articleId])
+}
+
+model Bookmark {
+  id         String   @id @default(uuid())
+  userId     String
+  questionId String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  recipientId String
+  actorId     String
+  type        String   // 'ANSWER', 'COMMENT', 'UPVOTE', 'DOWNVOTE', 'ACCEPT', 'MESSAGE_REQUEST'
+  entityId    String   // ID of the question or answer
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  recipient   User     @relation("ReceivedNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       User     @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId])
+  @@index([createdAt])
+}
+
+
+
+model Conversation {
+  id          String             @id @default(uuid())
+  user1Id     String
+  user2Id     String
+  status      ConversationStatus @default(PENDING)
+  lastMessage String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  user1       User               @relation("User1Conversations", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2       User               @relation("User2Conversations", fields: [user2Id], references: [id], onDelete: Cascade)
+
+  @@unique([user1Id, user2Id])
+  @@index([updatedAt])
+}
+
+model AiSession {
+  id        String       @id @default(uuid())
+  userId    String
+  title     String       @default("New Chat")
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([updatedAt])
+}
+
+model TechItem {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  ring        String   // 'Adopt', 'Trial', 'Assess', 'Hold'
+  quadrant    String   // 'Languages', 'Tools', 'Platforms', 'Techniques'
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
